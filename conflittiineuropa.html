@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <title>Dati Lavoro, Consumi e Europa</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 900px;
+      margin: 20px auto;
+      padding: 0 15px;
+      line-height: 1.5;
+    }
+    .box-articolo {
+      background-color: #f4f4f4;
+      border-left: 4px solid #333;
+      padding: 10px 15px;
+      margin-bottom: 20px;
+      font-size: 14px;
+    }
+    .descrizione-dati {
+      font-style: italic;
+      color: #444;
+      margin-top: 8px;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      margin-top: 10px;
+    }
+    th, td {
+      border: 1px solid #333;
+      padding: 8px;
+      text-align: center;
+    }
+    th {
+      background-color: #eee;
+    }
+    td:first-child, th:first-child {
+      text-align: left;
+      font-weight: bold;
+    }
+    textarea {
+      width: 100%;
+      font-family: monospace;
+      padding: 8px;
+      box-sizing: border-box;
+    }
+    button, select, input {
+      padding: 6px 10px;
+      font-size: 14px;
+      margin-right: 5px;
+    }
+    button {
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Analisi Dati: Lavoro, Consumi e Confronto Europeo</h1>
+  <div class="box-articolo">
+    <strong>Contesto (rif. articolo di Alessandro Zaccuri - Avvenire):</strong>
+    Questa web app permette di interrogare dati strutturati in formato JSON per confrontare
+    l'andamento del potere d'acquisto del lavoro negli ultimi 50 anni con l'aumento del costo
+    dei beni primari, le differenze tra fasce sociali/generazionali e il contesto europeo.
+  </div>
+
+  <hr>
+
+  <h2>1. Interroga i dati</h2>
+
+  <label for="gruppo"><strong>Gruppo di dati:</strong></label>
+  <select id="gruppo" onchange="aggiornaTutto()">
+    <option value="potereAcquisto">Potere d'acquisto per categoria (1975-2025)</option>
+    <option value="beniPrimari">Beni primari: spesa, affitti, trasporti (1975-2025)</option>
+    <option value="target">Target: nativi, seconda generazione, età</option>
+    <option value="europa">Raffronto europeo (Italia, Francia, Germania, Spagna)</option>
+  </select>
+
+  <label for="tipoGrafico"><strong>Tipo grafico:</strong></label>
+  <select id="tipoGrafico" onchange="aggiornaTutto()">
+    <option value="auto">Automatico</option>
+    <option value="line">Linee</option>
+    <option value="bar">Barre</option>
+  </select>
+
+  <br><br>
+
+  <label for="filtroTesto"><strong>Filtra per parola</strong> (es. Operai, Affitti, Giovani, Italia):</label>
+  <input type="text" id="filtroTesto" onchange="aggiornaTutto()" placeholder="Scrivi e premi Invio o esci...">
+  <button type="button" onclick="aggiornaTutto()">Filtra</button>
+  <button type="button" onclick="azzeraFiltro()">Mostra tutto</button>
+
+  <p id="descrizioneGruppo" class="descrizione-dati"></p>
+
+  <hr>
+
+  <h2>2. Grafico (Chart.js)</h2>
+  <canvas id="grafico" width="850" height="320"></canvas>
+
+  <hr>
+
+  <h2>3. Tabella</h2>
+  <table>
+    <thead id="testataTabella"></thead>
+    <tbody id="corpoTabella"></tbody>
+  </table>
+  <p id="messaggioVuoto"></p>
+
+  <hr>
+
+  <h2>4. JSON dei dati (Interrogabile e Modificabile)</h2>
+  <p>Puoi modificare i valori qui sotto o incollare un nuovo JSON e cliccare su <strong>Applica JSON</strong> per aggiornare grafico e tabella.</p>
+  <textarea id="boxJson" rows="15"></textarea>
+  <br><br>
+  <button type="button" onclick="applicaJsonModificato()">Applica JSON</button>
+  <button type="button" onclick="ripristinaDati()">Ripristina dati originali</button>
+
+  <script>
+    var datiOriginali = {
+      potereAcquisto: {
+        descrizione: "Indice del potere d'acquisto reale dei salari negli ultimi 50 anni (Base 1975 = 100).",
+        tipoConsigliato: "line",
+        etichette: ["1975", "1985", "1995", "2005", "2015", "2025"],
+        righe: [
+          { nome: "Operai", valori: [100, 108, 104, 98, 92, 87] },
+          { nome: "Impiegati", valori: [100, 112, 110, 103, 96, 91] },
+          { nome: "Quadri", valori: [100, 118, 122, 119, 114, 110] },
+          { nome: "Dirigenti", valori: [100, 130, 155, 185, 210, 235] }
+        ]
+      },
+      beniPrimari: {
+        descrizione: "Andamento del costo dei beni primari negli ultimi 50 anni (Numero indice, Base 1975 = 100).",
+        tipoConsigliato: "line",
+        etichette: ["1975", "1985", "1995", "2005", "2015", "2025"],
+        righe: [
+          { nome: "Borsa della spesa", valori: [100, 105, 112, 125, 138, 162] },
+          { nome: "Affitti", valori: [100, 120, 145, 190, 225, 275] },
+          { nome: "Trasporti", valori: [100, 115, 130, 155, 180, 210] }
+        ]
+      },
+      target: {
+        descrizione: "Indicatori socio-economici per target demografico e generazionale (Valori in %).",
+        tipoConsigliato: "bar",
+        etichette: ["Spese primarie %", "Precarietà %", "Credito/Rate %", "Casa proprietà %"],
+        righe: [
+          { nome: "Nativi italiani", valori: [58, 16, 22, 72] },
+          { nome: "Seconda generazione", valori: [74, 34, 38, 31] },
+          { nome: "Giovani (18-29)", valori: [76, 42, 45, 18] },
+          { nome: "Adulti (30-54)", valori: [61, 18, 28, 64] },
+          { nome: "Over 55", valori: [48, 6, 11, 84] }
+        ]
+      },
+      europa: {
+        descrizione: "Confronto europeo del potere d'acquisto medio reale (Numero indice, Base 1995 = 100).",
+        tipoConsigliato: "line",
+        etichette: ["1995", "2005", "2015", "2025"],
+        righe: [
+          { nome: "Italia", valori: [100, 102, 99, 96] },
+          { nome: "Francia", valori: [100, 112, 122, 127] },
+          { nome: "Germania", valori: [100, 108, 119, 129] },
+          { nome: "Spagna", valori: [100, 104, 107, 110] }
+        ]
+      }
+    };
+
+    var datiJson = JSON.parse(JSON.stringify(datiOriginali));
+    var colori = ["#e74c3c", "#3498db", "#2ecc71", "#f39c12", "#9b59b6"];
+    var graficoAttuale = null;
+
+    function azzeraFiltro() {
+      document.getElementById("filtroTesto").value = "";
+      aggiornaTutto();
+    }
+
+    function aggiornaTutto() {
+      var nomeGruppo = document.getElementById("gruppo").value;
+      var filtro = document.getElementById("filtroTesto").value;
+      var gruppoSelezionato = datiJson[nomeGruppo];
+
+      if (gruppoSelezionato.descrizione) {
+        document.getElementById("descrizioneGruppo").innerText = gruppoSelezionato.descrizione;
+      } else {
+        document.getElementById("descrizioneGruppo").innerText = "";
+      }
+
+      var righeFiltrate = [];
+      var i;
+      for (i = 0; i < gruppoSelezionato.righe.length; i = i + 1) {
+        var riga = gruppoSelezionato.righe[i];
+        if (filtro === "" || riga.nome.indexOf(filtro) !== -1) {
+          righeFiltrate.push(riga);
+        }
+      }
+
+      var sceltaGrafico = document.getElementById("tipoGrafico").value;
+      var tipoFinale = "line";
+      if (sceltaGrafico === "auto") {
+        if (gruppoSelezionato.tipoConsigliato) {
+          tipoFinale = gruppoSelezionato.tipoConsigliato;
+        }
+      } else {
+        tipoFinale = sceltaGrafico;
+      }
+
+      disegnaTabella(gruppoSelezionato.etichette, righeFiltrate);
+      disegnaGrafico(gruppoSelezionato.etichette, righeFiltrate, tipoFinale);
+      mostraJson(gruppoSelezionato.etichette, righeFiltrate);
+    }
+
+    function disegnaTabella(etichette, righe) {
+      var testata = document.getElementById("testataTabella");
+      var corpo = document.getElementById("corpoTabella");
+      var messaggio = document.getElementById("messaggioVuoto");
+
+      var htmlHead = "<tr><th>Voce</th>";
+      var i;
+      for (i = 0; i < etichette.length; i = i + 1) {
+        htmlHead = htmlHead + "<th>" + etichette[i] + "</th>";
+      }
+      htmlHead = htmlHead + "</tr>";
+      testata.innerHTML = htmlHead;
+
+      if (righe.length === 0) {
+        corpo.innerHTML = "";
+        messaggio.innerText = "Nessun dato trovato per questo filtro.";
+        return;
+      }
+
+      messaggio.innerText = "";
+
+      var htmlBody = "";
+      var r;
+      var v;
+      for (r = 0; r < righe.length; r = r + 1) {
+        htmlBody = htmlBody + "<tr><td>" + righe[r].nome + "</td>";
+        for (v = 0; v < righe[r].valori.length; v = v + 1) {
+          htmlBody = htmlBody + "<td>" + righe[r].valori[v] + "</td>";
+        }
+        htmlBody = htmlBody + "</tr>";
+      }
+      corpo.innerHTML = htmlBody;
+    }
+
+    function disegnaGrafico(etichette, righe, tipoGrafico) {
+      var canvas = document.getElementById("grafico");
+      var ctx = canvas.getContext("2d");
+
+      if (graficoAttuale !== null) {
+        graficoAttuale.destroy();
+      }
+
+      var serieGrafico = [];
+      var i;
+      for (i = 0; i < righe.length; i = i + 1) {
+        serieGrafico.push({
+          label: righe[i].nome,
+          data: righe[i].valori,
+          borderColor: colori[i % colori.length],
+          backgroundColor: colori[i % colori.length],
+          fill: false,
+          tension: 0.1
+        });
+      }
+
+      graficoAttuale = new Chart(ctx, {
+        type: tipoGrafico,
+        data: {
+          labels: etichette,
+          datasets: serieGrafico
+        },
+        options: {
+          responsive: false
+        }
+      });
+    }
+
+    function mostraJson(etichette, righe) {
+      var oggettoDaMostrare = {
+        etichette: etichette,
+        righe: righe
+      };
+      document.getElementById("boxJson").value = JSON.stringify(oggettoDaMostrare, null, 2);
+    }
+
+    function applicaJsonModificato() {
+      var nomeGruppo = document.getElementById("gruppo").value;
+      var testo = document.getElementById("boxJson").value;
+
+      try {
+        var nuovoOggetto = JSON.parse(testo);
+
+        if (!nuovoOggetto.etichette || !nuovoOggetto.righe) {
+          alert("Il JSON deve contenere le chiavi 'etichette' e 'righe'.");
+          return;
+        }
+
+        datiJson[nomeGruppo].etichette = nuovoOggetto.etichette;
+        datiJson[nomeGruppo].righe = nuovoOggetto.righe;
+
+        document.getElementById("filtroTesto").value = "";
+        aggiornaTutto();
+      } catch (errore) {
+        alert("Errore nella sintassi JSON! Controlla virgole, virgolette e parentesi.\nDettaglio: " + errore.message);
+      }
+    }
+
+    function ripristinaDati() {
+      datiJson = JSON.parse(JSON.stringify(datiOriginali));
+      document.getElementById("filtroTesto").value = "";
+      aggiornaTutto();
+    }
+
+    aggiornaTutto();
+  </script>
+
+</body>
+</html>
