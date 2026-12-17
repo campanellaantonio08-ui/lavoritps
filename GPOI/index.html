@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <title>Distinta Base</title>
+</head>
+<body>
+
+    <h1>Calcolo Distinta Base</h1>
+
+    <button onclick="carica()">Carica e Calcola</button>
+
+    <div id="risultato"></div>
+
+    <script>
+        function carica() {
+            var xhr = new XMLHttpRequest();
+            xhr.open("GET", "sedia.json", true);
+
+            xhr.onreadystatechange = function() {
+                if (xhr.readyState == 4 && xhr.status == 200) {
+                    var dati = JSON.parse(xhr.responseText);
+                    var html = "<h2>Prodotto: " + dati.prodotto + "</h2>";
+                    html = html + "<table border='1'>";
+                    html = html + "<tr><th>Codice</th><th>Descrizione</th><th>Quantita</th><th>Unita</th><th>Prezzo</th><th>Note</th><th>Costo Riga</th></tr>";
+
+                    var totale = 0;
+
+                    for (var i = 0; i < dati.componenti.length; i++) {
+                        var c = dati.componenti[i];
+                        var costo = c.quantita * c.prezzo;
+                        totale = totale + costo;
+
+                        html = html + "<tr>";
+                        html = html + "<td>" + c.codice + "</td>";
+                        html = html + "<td>" + c.descrizione + "</td>";
+                        html = html + "<td>" + c.quantita + "</td>";
+                        html = html + "<td>" + c.unita + "</td>";
+                        html = html + "<td>" + c.prezzo + " EUR</td>";
+                        html = html + "<td>" + (c.note ? c.note : "") + "</td>";
+                        html = html + "<td>" + costo.toFixed(2) + " EUR</td>";
+                        html = html + "</tr>";
+                    }
+
+                    html = html + "<tr><td colspan='6'><b>Totale</b></td><td><b>" + totale.toFixed(2) + " EUR</b></td></tr>";
+                    html = html + "</table>";
+
+                    document.getElementById("risultato").innerHTML = html;
+                }
+            };
+
+            xhr.send();
+        }
+    </script>
+
+</body>
+</html>
