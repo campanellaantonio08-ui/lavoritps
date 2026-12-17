@@ -1,0 +1,45 @@
+{
+  "prodotto": "Sedia in legno",
+  "componenti": [
+    {
+      "codice": "C001",
+      "descrizione": "Gamba in legno",
+      "quantita": 4,
+      "unita": "pz",
+      "prezzo": 3.50,
+      "note": "40 cm, faggio"
+    },
+    {
+      "codice": "C002",
+      "descrizione": "Seduta",
+      "quantita": 1,
+      "unita": "pz",
+      "prezzo": 12.00,
+      "note": "45x45 cm, imbottita"
+    },
+    {
+      "codice": "C003",
+      "descrizione": "Schienale",
+      "quantita": 1,
+      "unita": "pz",
+      "prezzo": 8.00,
+      "note": "Legno curvato"
+    },
+    {
+      "codice": "C004",
+      "descrizione": "Vite metrica M6",
+      "quantita": 8,
+      "unita": "pz",
+      "prezzo": 0.15,
+      "note": "Acciaio zincato"
+    },
+    {
+      "codice": "C005",
+      "descrizione": "Colla vinilica",
+      "quantita": 1,
+      "unita": "tubetto",
+      "prezzo": 2.20,
+      "note": "100 ml"
+    }
+  ]
+}
