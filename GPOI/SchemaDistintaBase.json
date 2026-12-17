@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Distinta Base (BOM)",
+  "description": "Struttura dati per la valorizzazione di una distinta base",
+  "type": "object",
+  "required": ["prodotto", "componenti"],
+  "properties": {
+    "prodotto": {
+      "type": "string",
+      "description": "Nome del prodotto finito"
+    },
+    "componenti": {
+      "type": "array",
+      "description": "Elenco dei componenti necessari",
+      "items": {
+        "type": "object",
+        "required": ["codice", "descrizione", "quantita", "unita", "prezzo"],
+        "properties": {
+          "codice": { "type": "string" },
+          "descrizione": { "type": "string" },
+          "quantita": { "type": "number", "minimum": 0 },
+          "unita": { "type": "string" },
+          "prezzo": { "type": "number", "minimum": 0 },
+          "note": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}S
